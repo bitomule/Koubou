@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Fonts taller than the line box (for example Arial Unicode) no longer lose the tails of g, j, p, q and y. (#40)
+- The default font (`System`/`Arial`) no longer renders tiny text on Linux: fonts are also looked up by file name (DejaVu, Liberation, Ubuntu, Noto). When no font is usable, generation now fails with a clear error instead of falling back to Pillow's fixed-size font.
 
 ## [0.21.0] - 2026-10-12
 
