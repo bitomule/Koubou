@@ -174,6 +174,20 @@ class TestTextRenderer:
         with pytest.raises(TextRenderError, match="Invalid color format"):
             renderer._parse_color("invalid")
 
+    def _ink_bounds(self, overlay, text):
+        """Glyph bounds of text in whichever default font this system loads."""
+        font = self.renderer._get_font(
+            overlay.font_family, overlay.font_size, overlay.font_weight
+        )
+        return font.getbbox(text)
+
+    def _box_corner(self, overlay):
+        """A pixel inside the top-left padding of a left-aligned box."""
+        left, top, _, _ = self._ink_bounds(overlay, overlay.content)
+        inset = overlay.box.padding // 2
+        x, y = overlay.position
+        return (int(x + left) - inset, int(y + top) - inset)
+
     def test_text_box_paragraph_renders_behind_text(self):
         """Paragraph boxes should paint the configured fill behind text."""
         overlay = TextOverlay(
@@ -188,7 +202,7 @@ class TestTextRenderer:
 
         self.renderer.render(overlay, self.canvas)
 
-        assert self.canvas.getpixel((35, 55)) == (255, 0, 0, 255)
+        assert self.canvas.getpixel(self._box_corner(overlay)) == (255, 0, 0, 255)
 
     def test_text_box_multiline_paragraph_uses_block_bounds(self):
         """Paragraph boxes should wrap the full text block."""
@@ -205,9 +219,15 @@ class TestTextRenderer:
 
         self.renderer.render(overlay, self.canvas)
 
-        first_line_y = 28
+        font = self.renderer._get_font("Arial", 24)
+        lines = self.renderer._prepare_text(overlay.content, font, 90, None, None)
+        bounds = [self._ink_bounds(overlay, line) for line in lines]
+        widest = max(right for _, _, right, _ in bounds)
+        assert widest > bounds[0][2] + 4
+
+        first_line_y = int(30 + bounds[0][1]) - 2
         assert self.canvas.getpixel((32, first_line_y))[:3] == (0, 255, 0)
-        assert self.canvas.getpixel((95, first_line_y))[:3] == (0, 255, 0)
+        assert self.canvas.getpixel((int(30 + widest), first_line_y))[:3] == (0, 255, 0)
 
     def test_text_box_character_keeps_wrapped_lines_separate(self):
         """Character level should not fill the vertical gap between wrapped lines."""
@@ -337,7 +357,7 @@ class TestTextRenderer:
 
         self.renderer.render(overlay, self.canvas)
 
-        pixel = self.canvas.getpixel((35, 55))
+        pixel = self.canvas.getpixel(self._box_corner(overlay))
         assert pixel[0] == 255
         assert 120 <= pixel[1] <= 130
         assert 120 <= pixel[2] <= 130
@@ -432,7 +452,16 @@ class TestTextRenderer:
 
         self.renderer.render(overlay, self.canvas)
 
-        assert self.canvas.getpixel((38, 58))[:3] == (0, 128, 0)
+        green = [
+            (x, y)
+            for y in range(self.canvas.height)
+            for x in range(self.canvas.width)
+            if self.canvas.getpixel((x, y))[:3] == (0, 128, 0)
+        ]
+        assert len(green) > 50
+        xs, ys = zip(*green)
+        assert 33 <= min(xs) <= 40
+        assert max(ys) - min(ys) <= overlay.max_height + 2 * overlay.box.padding
 
     def test_text_box_rotates_with_text(self):
         """The box and text should render together when rotated."""
