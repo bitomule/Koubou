@@ -90,6 +90,9 @@ class TextRenderer:
             # Calculate text bounds for gradient generation
             total_height = len(text_lines) * line_height
             text_bounds = (anchor_x, anchor_y, text_block_width, total_height)
+            ink_bounds = self._measure_ink_bounds(
+                text_config, text_lines, font, line_height, text_bounds
+            )
             rotation_angle = getattr(text_config, "rotation", 0) or 0
             needs_layer = text_config.box is not None or rotation_angle != 0
             render_canvas = (
@@ -120,7 +123,7 @@ class TextRenderer:
                     anchor_x,
                     anchor_y,
                     text_block_width,
-                    text_bounds,
+                    ink_bounds,
                 )
             else:
                 # Render with solid color
@@ -133,6 +136,7 @@ class TextRenderer:
                     anchor_x,
                     anchor_y,
                     text_block_width,
+                    ink_bounds,
                 )
 
             # Apply text rotation if specified (post-processing approach)
@@ -507,6 +511,40 @@ class TextRenderer:
 
         return (anchor_x, anchor_y)
 
+    def _measure_ink_bounds(
+        self,
+        text_config: TextOverlay,
+        text_lines: list[str],
+        font: ImageFont.ImageFont,
+        line_height: int,
+        text_bounds: Tuple[int, int, int, int],
+    ) -> Tuple[int, int, int, int]:
+        """Grow the text block to hold glyphs that reach outside its line boxes."""
+        x, y, width, height = text_bounds
+        left, top, right, bottom = 0, 0, width, height
+        stroke_width = text_config.stroke_width or 0
+
+        for i, line in enumerate(text_lines):
+            line_x = self._calculate_line_x(0, line, font, text_config.alignment, width)
+            line_y = i * line_height
+            bbox = font.getbbox(line, stroke_width=stroke_width)
+            left = min(left, line_x + int(bbox[0]))
+            top = min(top, line_y + int(bbox[1]))
+            right = max(right, line_x + int(bbox[2]))
+            bottom = max(bottom, line_y + int(bbox[3]))
+
+        antialias_margin = 2
+        if left < 0:
+            left -= antialias_margin
+        if top < 0:
+            top -= antialias_margin
+        if right > width:
+            right += antialias_margin
+        if bottom > height:
+            bottom += antialias_margin
+
+        return (x + left, y + top, right - left, bottom - top)
+
     def _calculate_line_x(
         self,
         base_x: int,
@@ -758,6 +796,7 @@ class TextRenderer:
         anchor_x: int,
         anchor_y: int,
         text_block_width: int,
+        ink_bounds: Tuple[int, int, int, int],
     ) -> None:
         """Render text with solid colors using multi-resolution downsampling
         for quality."""
@@ -779,6 +818,7 @@ class TextRenderer:
             text_config,
             text_color,
             stroke_color,
+            ink_bounds,
         )
 
     def _render_gradient_text(
@@ -791,7 +831,7 @@ class TextRenderer:
         anchor_x: int,
         anchor_y: int,
         text_block_width: int,
-        text_bounds: Tuple[int, int, int, int],
+        ink_bounds: Tuple[int, int, int, int],
     ) -> None:
         """Render text with gradient using high-res mask-based composition."""
         # Use high-resolution rendering for gradient masks too
@@ -804,16 +844,17 @@ class TextRenderer:
             anchor_y,
             text_block_width,
             text_config,
+            ink_bounds,
         )
 
         # Generate gradient image for text bounds
         gradient_image = self.gradient_renderer.create_gradient(
-            text_bounds, text_config.gradient  # type: ignore[arg-type]
+            ink_bounds, text_config.gradient  # type: ignore[arg-type]
         )
 
         # Create full-canvas gradient image
         canvas_gradient = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-        canvas_gradient.paste(gradient_image, (anchor_x, anchor_y))
+        canvas_gradient.paste(gradient_image, ink_bounds[:2])
 
         # Apply mask to show gradient only where text is - use alpha blending
         # for better anti-aliasing
@@ -866,14 +907,12 @@ class TextRenderer:
 
                 # Generate stroke gradient
                 stroke_gradient_image = self.gradient_renderer.create_gradient(
-                    text_bounds, text_config.stroke_gradient
+                    ink_bounds, text_config.stroke_gradient
                 )
 
                 # Create full-canvas stroke gradient
                 canvas_stroke_gradient = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-                canvas_stroke_gradient.paste(
-                    stroke_gradient_image, (anchor_x, anchor_y)
-                )
+                canvas_stroke_gradient.paste(stroke_gradient_image, ink_bounds[:2])
 
                 # Apply stroke mask using alpha blending
                 canvas_stroke_gradient.putalpha(stroke_mask)
@@ -897,17 +936,17 @@ class TextRenderer:
         text_config: TextOverlay,
         text_color: Tuple[int, int, int, int],
         stroke_color: Optional[Tuple[int, int, int, int]],
+        ink_bounds: Tuple[int, int, int, int],
     ) -> None:
         """Render text at 3x resolution and downsample for optimal
         anti-aliasing quality."""
         scale_factor = 3  # Research shows 3x often better than 4x for text quality
 
-        # Calculate text bounds for high-resolution rendering
-        total_height = len(text_lines) * line_height
+        layer_x, layer_y, layer_width, layer_height = ink_bounds
 
         # Create high-resolution canvas for text region only (optimization)
-        hr_width = text_block_width * scale_factor
-        hr_height = total_height * scale_factor
+        hr_width = layer_width * scale_factor
+        hr_height = layer_height * scale_factor
         hr_canvas = Image.new("RGBA", (hr_width, hr_height), (0, 0, 0, 0))
 
         # Create scaled font
@@ -922,11 +961,11 @@ class TextRenderer:
 
         for i, line in enumerate(text_lines):
             # Calculate positions in high-resolution space
-            hr_y = i * hr_line_height
+            hr_y = (anchor_y - layer_y) * scale_factor + i * hr_line_height
 
             # Calculate line x position based on alignment
             hr_line_x = self._calculate_line_x(
-                0,  # Start from 0 since we're in cropped canvas
+                (anchor_x - layer_x) * scale_factor,
                 line,
                 hr_font,
                 text_config.alignment,
@@ -949,7 +988,7 @@ class TextRenderer:
 
         # Downsample using high-quality resampling
         downsampled_text = hr_canvas.resize(
-            (text_block_width, total_height), Image.Resampling.LANCZOS
+            (layer_width, layer_height), Image.Resampling.LANCZOS
         )
 
         # Apply very subtle blur for smoother edges (optional - can be
@@ -966,7 +1005,7 @@ class TextRenderer:
             smoothed_text = downsampled_text
 
         # Paste the downsampled text onto the original canvas
-        canvas.paste(smoothed_text, (anchor_x, anchor_y), smoothed_text)
+        canvas.paste(smoothed_text, (layer_x, layer_y), smoothed_text)
 
     def _create_high_res_text_mask(
         self,
@@ -978,17 +1017,17 @@ class TextRenderer:
         anchor_y: int,
         text_block_width: int,
         text_config: TextOverlay,
+        ink_bounds: Tuple[int, int, int, int],
     ) -> Image.Image:
         """Create high-resolution text mask for gradient rendering with optimal
         anti-aliasing."""
         scale_factor = 3  # Research shows 3x often better than 4x for text quality
 
-        # Calculate text bounds for high-resolution rendering
-        total_height = len(text_lines) * line_height
+        layer_x, layer_y, layer_width, layer_height = ink_bounds
 
         # Create high-resolution mask for text region only
-        hr_width = text_block_width * scale_factor
-        hr_height = total_height * scale_factor
+        hr_width = layer_width * scale_factor
+        hr_height = layer_height * scale_factor
         hr_mask = Image.new("L", (hr_width, hr_height), 0)  # Black background
 
         # Create scaled font
@@ -1002,9 +1041,9 @@ class TextRenderer:
         hr_draw = ImageDraw.Draw(hr_mask)
 
         for i, line in enumerate(text_lines):
-            hr_y = i * hr_line_height
+            hr_y = (anchor_y - layer_y) * scale_factor + i * hr_line_height
             hr_line_x = self._calculate_line_x(
-                0,  # Start from 0 since we're in cropped canvas
+                (anchor_x - layer_x) * scale_factor,
                 line,
                 hr_font,
                 text_config.alignment,
@@ -1038,7 +1077,7 @@ class TextRenderer:
 
         # Downsample mask using high-quality resampling
         downsampled_mask = hr_mask.resize(
-            (text_block_width, total_height), Image.Resampling.LANCZOS
+            (layer_width, layer_height), Image.Resampling.LANCZOS
         )
 
         # Apply very subtle Gaussian blur for smoother edges (research-backed approach)
@@ -1047,7 +1086,7 @@ class TextRenderer:
 
         # Create full canvas mask
         full_mask = Image.new("L", canvas.size, 0)
-        full_mask.paste(smoothed_mask, (anchor_x, anchor_y))
+        full_mask.paste(smoothed_mask, (layer_x, layer_y))
 
         return full_mask
 

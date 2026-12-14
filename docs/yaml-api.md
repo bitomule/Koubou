@@ -315,6 +315,7 @@ Content items define the visual elements within each screenshot.
   content: string            # Text to display (required)
   position: [string, string] # Position as ["50%", "20%"] or ["100px", "50px"] (required)
   size: int?                 # Font size in pixels (default: 24)
+  line_height: float?        # Line height multiplier (default: 1.2)
 
   # Auto-sizing (optional — all three required to enable):
   min_size: int?             # Minimum font size floor for auto-sizing

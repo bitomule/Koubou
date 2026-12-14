@@ -1730,6 +1730,8 @@ class ScreenshotGenerator:
                         stroke_gradient=getattr(item, "stroke_gradient", None),
                         box=getattr(item, "box", None),
                     )
+                    if item.line_height is not None:
+                        text_overlay.line_height = item.line_height
                     text_overlays.append(text_overlay)
 
         # Create background config with priority: screenshot background >
