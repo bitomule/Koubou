@@ -274,6 +274,12 @@ class TextRenderer:
             "Noto Sans",
             # Fallback system fonts
             "sans-serif",
+            # File names: Linux and Windows do not resolve family names
+            "arial.ttf",
+            "DejaVuSans.ttf",
+            "LiberationSans-Regular.ttf",
+            "Ubuntu-R.ttf",
+            "NotoSans-Regular.ttf",
         ]
 
         # Try bold variants for bold weight
@@ -286,6 +292,11 @@ class TextRenderer:
                 "Liberation Sans Bold",
                 "Ubuntu Bold",
                 "Noto Sans Bold",
+                "arialbd.ttf",
+                "DejaVuSans-Bold.ttf",
+                "LiberationSans-Bold.ttf",
+                "Ubuntu-B.ttf",
+                "NotoSans-Bold.ttf",
             ]
             default_fonts = bold_fonts + default_fonts
 
@@ -297,16 +308,8 @@ class TextRenderer:
             except (OSError, IOError):
                 continue
 
-        # Last resort: try PIL's default font before failing
-        try:
-            logger.warning("Using PIL default font as last resort")
-            return ImageFont.load_default()  # type: ignore[return-value]
-        except Exception:
-            pass
-
-        # If even the default font fails, this is a serious system issue
         raise ConfigurationError(
-            "No fonts found on this system.\n"
+            f"No usable default font found for size {font_size}.\n"
             "Please install system fonts:\n"
             "- macOS: Arial, Helvetica, or San Francisco (install Xcode or use "
             "Font Book)\n"
