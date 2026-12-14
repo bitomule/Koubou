@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `line_height` on text content items. It was previously accepted and ignored.
+
+### Fixed
+- Fonts taller than the line box (for example Arial Unicode) no longer lose the tails of g, j, p, q and y. (#40)
+
 ## [0.21.0] - 2026-10-12
 
 ### Added

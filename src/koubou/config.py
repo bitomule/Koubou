@@ -390,6 +390,9 @@ class ContentItem(BaseModel):
     min_size: Optional[int] = Field(
         default=None, description="Minimum font size for auto-sizing"
     )
+    line_height: Optional[float] = Field(
+        default=None, gt=0, description="Line height multiplier (default: 1.2)"
+    )
 
     # Text fill options (mutually exclusive)
     color: Optional[str] = Field(default=None, description="Solid text color")
