@@ -64,17 +64,18 @@ def test_tall_font_keeps_descenders(fill):
 
 
 @pytest.mark.parametrize("fill", FILLS)
-def test_tight_line_height_keeps_descenders(fill):
-    _assert_tails_are_whole("Arial", fill, line_height=0.8)
+def test_tight_line_height_keeps_descenders(system_font_file, fill):
+    _assert_tails_are_whole(str(system_font_file), fill, line_height=0.8)
 
 
-def test_gradient_colors_the_descenders():
+def test_gradient_colors_the_descenders(system_font_file):
     canvas = _render(
         TextOverlay(
             content="gggg",
             position=(100, 100),
             anchor="top-left",
             font_size=112,
+            font_family=str(system_font_file),
             line_height=0.8,
             **FILLS["gradient"],
         )
@@ -112,12 +113,13 @@ def test_yaml_line_height_reaches_the_renderer(tmp_path, line_height, expected):
 
 
 @pytest.mark.parametrize("fill", ["solid", "gradient"])
-def test_left_tail_is_whole_without_max_width(fill):
+def test_left_tail_is_whole_without_max_width(system_font_file, fill):
     config = TextOverlay(
         content="jumpy",
         position=(100, 100),
         anchor="top-left",
         font_size=112,
+        font_family=str(system_font_file),
         **FILLS[fill],
     )
     font = TextRenderer()._get_font(config.font_family, 112, "normal")
