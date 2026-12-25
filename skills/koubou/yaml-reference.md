@@ -97,7 +97,7 @@ When HTML elements are annotated this way, `kou generate config.yaml --output js
 | Field | Template syntax | What it does | Localized? |
 |-------|----------------|-------------|-----------|
 | `variables` | `{{key}}` | Text substitution | Yes (via xcstrings) |
-| `assets` | `{{key}}` | Image path, pre-rendered with device frame | Via directory convention |
+| `assets` | `{{key}}` | Image path, pre-rendered with device frame | Via directory convention or a per-language map |
 
 Both use `{{key}}` in the HTML. The difference:
 - **variables**: Pure text replacement. Values are extracted as xcstrings keys for localization
@@ -122,7 +122,7 @@ defaults:
   background:
     type: linear
     colors: ["#1a1a2e", "#16213e"]
-    direction: 180
+    direction: 90          # Top to bottom (0 = left to right)
 ```
 
 Applied to content-mode screenshots that don't specify their own background. Not used by HTML template mode (templates define their own backgrounds in CSS).
@@ -168,13 +168,14 @@ assets:
 
 Resolution order: `screenshots/{current_lang}/home.png` → `screenshots/{base_lang}/home.png` → `screenshots/home.png`
 
-**Explicit mapping** (content mode only):
+**Explicit mapping** (each entry under `assets:` in a template, or `asset:` in content mode):
 
 ```yaml
-asset:
-  en: "screenshots/en/home.png"
-  es: "screenshots/es/home.png"
-  default: "screenshots/home.png"
+assets:
+  app_screenshot:
+    en: "screenshots/en/home.png"
+    es: "screenshots/es/home.png"
+    default: "screenshots/home.png"
 ```
 
 ### Localized output structure
@@ -220,7 +221,7 @@ screenshots:
     template: "AppStore/templates/feature_top.html"
     variables:
       headline: "Smart Scanning"
-      subtitle: "AI-powered duplicate detection"
+      subtitle: "Spots near-identical shots too"
       bg_start: "#0f3460"
       bg_end: "#1a1a2e"
     assets:
@@ -302,6 +303,6 @@ Device names must match exactly as shown by `kou list-frames`.
 | `iPadPro12_9` | 2048x2732 | iPad Pro 12.9" (3rd gen and later) |
 | `iPadPro11` | 1668x2388 | iPad Pro 11, iPad Air 11 M2 |
 
-List all: `kou list-sizes`
+List all, Mac (`AppDesktop_*`) included: `kou list-sizes`
 
 Custom dimensions: `output_size: [1320, 2868]`

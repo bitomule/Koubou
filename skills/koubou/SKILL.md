@@ -35,7 +35,7 @@ Treat the guidance in this skill in this order:
 2. **Strong defaults** — variety, asymmetry, overlap, rhythm, and avoiding generic layouts
 3. **Taste preferences** — anti-slop heuristics and stylistic defaults that can be broken when a stronger idea clearly improves the work
 
-If breaking a default produces a better screenshot set, break it deliberately and explain the tradeoff to yourself before generating.
+If breaking a default produces a better screenshot set, break it deliberately.
 
 Reference files (read as needed, not upfront):
 - `setup.md` — Installation and HTML runtime setup
@@ -373,4 +373,4 @@ Use this data to choose typography scale, crop aggressiveness, and layout densit
 | `iPadPro12_9` | 2048x2732 | iPad Pro 12.9" |
 | `iPadPro11` | 1668x2388 | iPad Pro 11" |
 
-Custom: `output_size: [1320, 2868]`
+`kou list-sizes` prints every named size, Mac (`AppDesktop_*`) included. Custom: `output_size: [1320, 2868]`
