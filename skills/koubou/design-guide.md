@@ -179,7 +179,7 @@ Use viewport-relative sizing. On tall iPhone canvases (iPhone6_9 = 1320x2868), `
 
 - **Use `vw` or `clamp()` deliberately**. `clamp()` is useful when the same template serves multiple output sizes, but on a single known canvas it can hide the actual rendered size. If using it, verify the computed size on the target canvas
 - **Never go below the minimums above**. If copy doesn't fit at minimum scale, rewrite the copy or switch layout — do not shrink the text
-- **3x+ scale jump** between headline and subtitle. If headline is `12vw`, subtitle should be around `4vw`–`5vw`, not `8vw`
+- **Clear scale jump** between headline and subtitle, at least 2x. If headline is `12vw`, subtitle should be around `4.5vw`–`5.5vw`, not `8vw`
 - **Weight contrast**: headlines at 700–800, subtitles at 400. Never headline 600 / subtitle 500 — the difference is invisible
 - **Letter-spacing**: `-0.02em` to `-0.03em` on headlines signals craft and tightens large text
 - **Line-height**: `1.04`–`1.1` for headlines (tight), `1.3` for subtitles
@@ -203,7 +203,7 @@ Rules:
 
 - A device that sits politely in the middle and leaves a giant moat of background around it is too small
 - Side layouts should usually crop or break an edge; otherwise they read as timid
-- On contrast slides, the content cluster should occupy roughly `45%` to `60%` of canvas height. Tiny centered title + tiny pills is a reject
+- On contrast slides, the content cluster should occupy at least `60%` of canvas height. Tiny centered title + tiny pills is a reject
 - Large crops, odd asymmetry, and aggressive overlap are valid if the slide stays legible and premium
 
 ## Thumbnail QA

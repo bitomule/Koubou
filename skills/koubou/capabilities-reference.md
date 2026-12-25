@@ -30,7 +30,7 @@ screenshots:
     background:
       type: linear
       colors: ["#1a1a2e", "#0f3460"]
-      direction: 180
+      direction: 90                # Top to bottom
     content:
       - type: text
         content: "Your Headline"
@@ -60,7 +60,7 @@ screenshots:
     type: linear
     colors: ["#FF6B6B", "#4ECDC4"]
     direction: 45
-  weight: "bold"                 # normal, bold, or numeric (100-900)
+  weight: "bold"                 # normal or bold
   font_family: "Arial"           # Font family
   alignment: "center"            # left, center, right
   max_width: 1000                # Max width for wrapping (px)
@@ -183,7 +183,7 @@ background:
   type: linear
   colors: ["#1a1a2e", "#0f3460", "#e94560"]
   positions: [0.0, 0.5, 1.0]    # Optional color stops
-  direction: 180                  # Degrees (0=top, 90=right, 180=bottom)
+  direction: 90                   # Degrees (0=left to right, 90=top to bottom, 180=right to left)
 
 # Radial
 background:
